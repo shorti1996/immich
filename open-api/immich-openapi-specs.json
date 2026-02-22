@@ -21996,6 +21996,16 @@
             "nullable": true,
             "type": "string"
           },
+          "contentFilter": {
+            "description": "Content type filter — results must match this concept (e.g. \"animal\", \"food\", \"vehicle\")",
+            "type": "string"
+          },
+          "contentFilterWeight": {
+            "description": "Weight of content filter in ranking (0 = ignore filter, 1 = filter only)",
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
           "country": {
             "description": "Filter by country name",
             "nullable": true,

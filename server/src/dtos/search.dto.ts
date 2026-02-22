@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsInt, IsNotEmpty, IsString, Max, Min } from 'class-validator';
+import { IsInt, IsNotEmpty, IsNumber, IsString, Max, Min } from 'class-validator';
 import { Place } from 'src/database';
 import { HistoryBuilder } from 'src/decorators';
 import { AlbumResponseDto } from 'src/dtos/album.dto';
@@ -224,6 +224,21 @@ export class SmartSearchDto extends BaseSearchWithResultsDto {
 
   @ValidateUUID({ optional: true, description: 'Asset ID to use as search reference' })
   queryAssetId?: string;
+
+  @ValidateString({
+    optional: true,
+    trim: true,
+    description: 'Content type filter — results must match this concept (e.g. "animal", "food", "vehicle")',
+  })
+  contentFilter?: string;
+
+  @ApiPropertyOptional({ type: 'number', description: 'Weight of content filter in ranking (0 = ignore filter, 1 = filter only)', minimum: 0, maximum: 1.0 })
+  @IsNumber()
+  @Min(0)
+  @Max(1.0)
+  @Type(() => Number)
+  @Optional()
+  contentFilterWeight?: number;
 
   @ApiPropertyOptional({ description: 'Search language code' })
   @IsString()

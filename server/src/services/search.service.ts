@@ -24,6 +24,8 @@ import { requireElevatedPermission } from 'src/utils/access';
 import { getMyPartnerIds } from 'src/utils/asset.util';
 import { isSmartSearchEnabled } from 'src/utils/misc';
 
+const DEFAULT_FILTER_WEIGHT = 0.4;
+
 @Injectable()
 export class SearchService extends BaseService {
   private embeddingCache = new LRUMap<string, string>(100);
@@ -135,11 +137,28 @@ export class SearchService extends BaseService {
     } else {
       throw new BadRequestException('Either `query` or `queryAssetId` must be set');
     }
+    // Encode content filter if provided
+    let filterEmbedding: string | undefined;
+    let filterWeight: number | undefined;
+    if (dto.contentFilter) {
+      const filterPrompt = `a picture of ${dto.contentFilter}`;
+      const filterKey = machineLearning.clip.modelName + 'filter:' + filterPrompt + dto.language;
+      filterEmbedding = this.embeddingCache.get(filterKey);
+      if (!filterEmbedding) {
+        filterEmbedding = await this.machineLearningRepository.encodeText(filterPrompt, {
+          modelName: machineLearning.clip.modelName,
+          language: dto.language,
+        });
+        this.embeddingCache.set(filterKey, filterEmbedding);
+      }
+      filterWeight = dto.contentFilterWeight ?? DEFAULT_FILTER_WEIGHT;
+    }
+
     const page = dto.page ?? 1;
     const size = dto.size || 100;
     const { hasNextPage, items } = await this.searchRepository.searchSmart(
       { page, size },
-      { ...dto, userIds: await userIds, embedding },
+      { ...dto, userIds: await userIds, embedding, filterEmbedding, filterWeight },
     );
 
     return this.mapResponse(items, hasNextPage ? (page + 1).toString() : null, { auth });
